@@ -1,0 +1,402 @@
+% Presentación: Suma de 3 enteros
+% Beamer clásico (tema Madrid). Compilar con pdfLaTeX (Overleaf: compilador por defecto).
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{caption}[numbered]
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot,es-tabla]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{cancel}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray}\itshape,
+  stringstyle=\color{red!60!black},
+  numbers=left, numberstyle=\tiny\color{gray}, numbersep=6pt,
+  frame=single, rulecolor=\color{gray!40},
+  backgroundcolor=\color{gray!5},
+  showstringspaces=false, columns=fullflexible, keepspaces=true,
+  xleftmargin=1.5em, framexleftmargin=1.5em
+}
+
+% Casillas para los ejemplos
+\tikzset{
+  casilla/.style={draw, minimum width=7mm, minimum height=6mm, font=\ttfamily\small},
+  marcada/.style={casilla, fill=blue!15, draw=blue!60!black, thick},
+  solucion/.style={casilla, fill=red!15, draw=red!60!black, thick},
+}
+
+\title[Suma de 3 enteros]{El problema de la suma de 3 enteros}
+\subtitle{Encontrar 1, 2 o 3 enteros de un array que sumen un objetivo}
+\author[J. Bernal, J. R. Lahuerta]{Jacobo Bernal \and José Ramón Lahuerta}
+\institute{Matemática Discreta}
+\date{18 de diciembre de 2026}
+
+\AtBeginSection[]{
+  \begin{frame}{Índice}
+    \tableofcontents[currentsection]
+  \end{frame}
+}
+
+\begin{document}
+
+% ------------------------------------------------------------------
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Índice}
+  \tableofcontents
+\end{frame}
+
+% ==================================================================
+\section{El problema}
+
+\begin{frame}{Enunciado}
+  \begin{block}{Problema}
+    Dado un array de $n$ enteros y un entero \emph{objetivo}, encontrar
+    1, 2 o 3 enteros del array (cada posición se usa una vez) cuya suma sea el objetivo.
+  \end{block}
+
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Entrada:} \texttt{array\_aleatorio.csv}
+      \begin{itemize}
+        \item Línea 1: el objetivo.
+        \item Línea 2: el array.
+      \end{itemize}
+      \textbf{Restricción:} solo se pueden importar \texttt{csv} y \texttt{time}.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Salida:}
+      \begin{itemize}
+        \item Los enteros encontrados, o
+        \item \textit{«No existen 1, 2,o 3 enteros en el array que sumen el entero objetivo!»}
+        \item El tiempo del algoritmo (\texttt{fin - inicio}).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Ejemplo}
+  \begin{exampleblock}{Fichero de entrada}
+    \centering
+    \texttt{20}\\
+    \texttt{8,1,2,4,9,8,-5,2}
+  \end{exampleblock}
+
+  \begin{exampleblock}{Salida}
+    \centering
+    \texttt{4 8 8} \qquad porque $4 + 8 + 8 = 20$ \quad (hay dos ochos en el array)
+  \end{exampleblock}
+
+  \begin{alertblock}{¿Por qué no fuerza bruta?}
+    Probar todas las ternas cuesta $\binom{n}{3} \sim O(n^3)$.
+    Con $n = 10^6$ serían unas $1{,}7 \cdot 10^{17}$ sumas.
+  \end{alertblock}
+\end{frame}
+
+% ==================================================================
+\section{El algoritmo}
+
+\begin{frame}{Idea general}
+  De la comprobación más barata a la más cara; en cuanto hay solución, se para.
+  \vspace{2mm}
+  \begin{enumerate}
+    \item \textbf{Quitar repetidos:} \texttt{distintos = set(array)} \hfill $O(n)$
+    \item \textbf{¿1 entero?} \texttt{objetivo in distintos} \hfill $O(1)$
+    \item \textbf{Ordenar los distintos sin comparar} (rango o radix sort) \hfill $O(n)$
+    \item \textbf{¿2 enteros?} Dos punteros sobre la lista ordenada \hfill $O(n)$
+    \item \textbf{¿3 enteros?} Fijar $a$ y dos punteros para el resto \hfill $O(n^2)$
+  \end{enumerate}
+  \vspace{2mm}
+  \begin{block}{Notación}
+    $n$ = número de elementos del array.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Pasos 1 y 2: quitar repetidos y buscar 1 entero}
+  \centering
+  \begin{tikzpicture}
+    \foreach \x [count=\i from 0] in {8,1,2,4,9,8,-5,2}
+      \node[casilla] at (\i*0.8,0) {\x};
+    \node[left] at (-0.5,0) {\texttt{array}};
+    \draw[->, thick] (2.8,-0.45) -- (2.8,-1.05) node[midway,right] {\texttt{set(array)}};
+    \foreach \x [count=\i from 0] in {8,1,2,4,9,-5}
+      \node[marcada] at (\i*0.8+0.8,-1.5) {\x};
+    \node[left] at (0.3,-1.5) {\texttt{distintos}};
+  \end{tikzpicture}
+
+  \vspace{4mm}
+  \begin{itemize}
+    \item Los pasos siguientes trabajan solo con los $D$ valores distintos.
+    \item Con el generador: $10^6$ números en $[-1000, 1000]$ $\Rightarrow$ como mucho 2001 distintos.
+    \item Comprobar si el objetivo está en un \texttt{set} cuesta $O(1)$ de media.
+    \item En el ejemplo, $20 \notin$ \texttt{distintos} $\Rightarrow$ seguimos.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Paso 3: ordenar sin comparar}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Rango pequeño: $\max - \min + 1 \le 4n$}
+        Se recorre el rango en orden y se guardan los valores presentes
+        (idea del \emph{counting sort}).
+        \[ -5,\; \cancel{-4},\, \dots,\, 1,\, 2,\, \cancel{3},\, 4,\, \dots,\, 8,\, 9 \]
+        \texttt{valores = [-5, 1, 2, 4, 8, 9]}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Rango grande: radix sort en base 256}
+        \begin{enumerate}
+          \item Restar el mínimo (todo $\ge 0$).
+          \item Repartir en 256 cubetas por la cifra $(x \,/\!/\, d) \bmod 256$.
+          \item Juntar en orden y repetir con $d \cdot 256$.
+          \item Sumar el mínimo.
+        \end{enumerate}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{2mm}
+  \begin{alertblock}{¿Por qué no \texttt{sorted()}?}
+    Ordenar comparando cuesta del orden de $n \log n$; usando el valor como índice el coste es lineal.
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}[fragile]{Paso 3: código de la ordenación}
+\begin{lstlisting}
+def ordenar_distintos(distintos, n):
+    minimo, maximo = min(distintos), max(distintos)
+    if maximo - minimo + 1 <= 4 * n:
+        return [v for v in range(minimo, maximo + 1) if v in distintos]
+
+    numeros = [x - minimo for x in distintos]       # radix sort en base 256
+    mayor = max(numeros)
+    divisor = 1
+    while mayor // divisor > 0:
+        cubetas = [[] for _ in range(256)]
+        for x in numeros:
+            cubetas[(x // divisor) % 256].append(x)
+        numeros = [x for cubeta in cubetas for x in cubeta]
+        divisor *= 256
+    return [x + minimo for x in numeros]
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Paso 4: dos enteros con dos punteros}
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      \begin{itemize}
+        \item $i$ empieza en el menor, $j$ en el mayor.
+        \item suma $<$ objetivo $\Rightarrow$ $i \gets i+1$.
+        \item suma $>$ objetivo $\Rightarrow$ $j \gets j-1$.
+        \item suma $=$ objetivo $\Rightarrow$ solución\\
+              (si $i = j$, hace falta que el valor aparezca 2 veces).
+      \end{itemize}
+      \begin{block}{Corrección}
+        Si $v_i + v_j <$ objetivo y $v_j$ es el mayor que queda,
+        $v_i$ no forma pareja con nadie: se descarta.
+        Cada paso descarta un valor $\Rightarrow$ $O(n)$.
+      \end{block}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{table}
+        \centering\small
+        \begin{tabular}{rrrl}
+          \toprule
+          $v_i$ & $v_j$ & suma & acción \\
+          \midrule
+          $-5$ & 9 & 4  & $i$ avanza \\
+          1    & 9 & 10 & $i$ avanza \\
+          2    & 9 & 11 & $i$ avanza \\
+          4    & 9 & 13 & $i$ avanza \\
+          8    & 9 & 17 & $i$ avanza \\
+          9    & 9 & 18 & $i$ avanza; se cruzan \\
+          \bottomrule
+        \end{tabular}
+        \caption{Objetivo 20: no hay pareja.}
+      \end{table}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Paso 5: tres enteros}
+  Para cada $a$ (el menor de los tres) se buscan $b \le c$ con
+  \[ b + c = \text{resto} = \text{objetivo} - a \]
+  usando los dos punteros del paso 4.
+
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \textbf{Podas:}
+      \begin{itemize}
+        \item $3a >$ objetivo $\Rightarrow$ terminar.
+        \item $2 \cdot \max <$ resto $\Rightarrow$ siguiente $a$.
+        \item Búsqueda binaria: $k$ empieza en el mayor valor $\le$ resto $- a$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \begin{table}
+        \centering\small
+        \begin{tabular}{rrl}
+          \toprule
+          $a$ & resto & resultado \\
+          \midrule
+          $-5$ & 25 & $2\cdot 9 = 18 < 25$: se salta \\
+          1    & 19 & $18 < 19$: se salta \\
+          2    & 18 & $9 + 9$, pero solo hay un 9 \\
+          \textbf{4} & \textbf{16} & $\mathbf{8 + 8 = 16}$ (hay dos 8) \\
+          \bottomrule
+        \end{tabular}
+        \caption{Objetivo 20: solución $4 + 8 + 8$.}
+      \end{table}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Paso 5: código (bucle principal)}
+\begin{lstlisting}
+for i in range(total):
+    a = valores[i]
+    if 3 * a > objetivo:
+        break
+    resto = objetivo - a
+    if 2 * mayor < resto:
+        continue
+    # ... busqueda binaria para colocar k ...
+    j, k = i, izq
+    while j <= k:
+        suma = valores[j] + valores[k]
+        if suma < resto:
+            j += 1
+        elif suma > resto:
+            k -= 1
+        else:
+            # comprobar copias si se repite un valor
+            ...
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Ejecución real del ejemplo}
+  \centering
+  \href{run:video_presentacion_25s.mp4}{\includegraphics[height=0.7\textheight]{figuras/video.png}}
+
+  \vspace{2mm}
+  {\small Vídeo generado a partir de la ejecución real del programa
+  (\texttt{video\_presentacion\_25s.mp4}).}
+\end{frame}
+
+% ==================================================================
+\section{Complejidad}
+
+\begin{frame}{Cómo hemos contado}
+  Para cada línea contamos, en función de $n$:
+  \begin{itemize}
+    \item {\color{red!70!black}\textbf{Comparaciones}}: cada \texttt{if} y cada condición de \texttt{while}.
+    \item {\color{green!50!black}\textbf{Asignaciones}}: cada \texttt{=}, \texttt{+=}, \texttt{-=} y cada valor de un \texttt{for}.
+    \item {\color{blue!70!black}\textbf{Operaciones}}: asignaciones + comparaciones + aritmética.
+  \end{itemize}
+  \vspace{2mm}
+  \begin{block}{El bucle doble de \texttt{buscar\_3\_enteros}}
+    Para cada $i$, el \texttt{while j <= k} da como mucho $n - i$ vueltas:
+    \[
+      \underbrace{n}_{i=0} + \underbrace{(n-1)}_{i=1} + \underbrace{(n-2)}_{i=2} + \dots + \underbrace{1}_{i=n-1}
+      \;=\; \frac{n(n+1)}{2}
+    \]
+  \end{block}
+\end{frame}
+
+\begin{frame}{Conteo por función}
+  \begin{table}
+    \centering\scriptsize
+    \begin{tabular}{llll}
+      \toprule
+      Función & {\color{red!70!black}Comparaciones} & {\color{green!50!black}Asignaciones} & {\color{blue!70!black}Operaciones} \\
+      \midrule
+      \texttt{ordenar\_distintos} & $6n - 1$ & $20n + 3089$ & $33n + 3104$ \\
+      \texttt{copias}             & $1$ & $2n$ & $3n + 1$ \\
+      \texttt{buscar\_2\_enteros} & $3n + 4$ & $3n + 2$ & $9n + 7$ \\
+      \texttt{buscar\_3\_enteros} & $6n^2 + 2n\log_2 n + 10n$ & $\frac{7n^2}{2} + 3n\log_2 n + \frac{21n}{2} + 2$ & $12n^2 + 10n\log_2 n + 27n + 2$ \\
+      Bloque principal            & $2$ & $n + 6$ & $n + 8$ \\
+      \bottomrule
+    \end{tabular}
+    \caption{Conteo de cada función (detalle línea a línea en el PDF del análisis).}
+  \end{table}
+  {\small Todo es $O(n)$ salvo \texttt{buscar\_3\_enteros}, que es $O(n^2)$.}
+\end{frame}
+
+\begin{frame}{Total}
+  \begin{block}{Suma de todo el programa}
+    \begin{align*}
+      \text{Comparaciones} &= 6n^2 + 2n\log_2 n + 19n + 6 &&\sim O(n^2)\\
+      \text{Asignaciones}  &= \tfrac{7}{2}n^2 + 3n\log_2 n + \tfrac{73}{2}n + 3099 &&\sim O(n^2)\\
+      \text{Operaciones}   &= 12n^2 + 10n\log_2 n + 73n + 3122 &&\sim O(n^2)
+    \end{align*}
+  \end{block}
+  \vspace{3mm}
+  \begin{center}
+    {\Large\textbf{El algoritmo es $O(n^2)$}}
+  \end{center}
+  \vspace{2mm}
+  {\small Nos quedamos con el término de mayor grado: $n\log_2 n$ crece menos que $n^2$.}
+\end{frame}
+
+\begin{frame}{Tiempos medidos}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{figuras/peor_caso.pdf}\\
+      {\small Todos distintos y sin solución: al duplicar $n$, el tiempo $\times 4$ ($n^2$).}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{table}
+        \centering\small
+        \begin{tabular}{lr}
+          \toprule
+          Datos del generador & Tiempo \\
+          \midrule
+          $10^5$ en $[-10^3, 10^3]$ & 0,0011 s \\
+          $10^6$ en $[-10^3, 10^3]$ & 0,0097 s \\
+          $10^4$ en $[-10^9, 10^9]$ & 0,0086 s \\
+          \bottomrule
+        \end{tabular}
+        \caption{Tiempo que imprime el programa.}
+      \end{table}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==================================================================
+\section{Conclusiones}
+
+\begin{frame}{Conclusiones}
+  \begin{itemize}
+    \item \textbf{Correcto:} comparado con fuerza bruta en más de 20\,000 casos
+          (con repetidos y sin solución).
+    \item \textbf{Eficiente:} $O(n^2)$ según el conteo de comparaciones, asignaciones y operaciones;
+          y en la práctica muy rápido con los datos del generador.
+    \item \textbf{Cumple las restricciones:} solo \texttt{csv} y \texttt{time};
+          la ordenación está programada a mano, sin \texttt{sorted()}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \centering
+  \vfill
+  {\Huge Gracias por su atención}\\[8mm]
+  {\Large ¿Preguntas?}
+  \vfill
+\end{frame}
+
+\end{document}
